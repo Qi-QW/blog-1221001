@@ -1,0 +1,35 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate } from '../utils/posts';
+
+const aboutEntry = await getEntry('pages', 'about');
+if (!aboutEntry) {
+  throw new Error('Missing src/content/pages/about.md');
+}
+const { Content } = await render(aboutEntry);
+---
+
+<BaseLayout title={aboutEntry.data.title} description={aboutEntry.data.subtitle || aboutEntry.data.title}>
+  <article class="container">
+    <header class="page-header">
+      <div class="eyebrow">
+        <span class="dawn-dot" aria-hidden="true"></span>
+        <span>ABOUT · ORIGIN</span>
+      </div>
+      <h1 class="page-title">{aboutEntry.data.title}</h1>
+      {aboutEntry.data.subtitle && <p class="page-desc">{aboutEntry.data.subtitle}</p>}
+      {aboutEntry.data.updatedDate && (
+        <p class="mono-meta" style="margin-top: 12px;">
+          更新于 {formatDate(aboutEntry.data.updatedDate)}
+        </p>
+      )}
+    </header>
+
+    <hr class="dawn-horizon" style="margin-bottom: 32px;" />
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

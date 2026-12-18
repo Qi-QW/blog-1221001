@@ -1,0 +1,34 @@
+---
+import { formatShortDate, type EnrichedPost } from '../utils/posts';
+
+interface Props {
+  post: EnrichedPost;
+  showYear?: boolean;
+}
+
+const { post } = Astro.props;
+const { entry, slug, originNumber, readingMinutes } = post;
+---
+
+<li class="post-row" data-tags={entry.data.tags.join(',')}>
+  <a href={`/posts/${slug}/`} class="post-row-link">
+    <span class="row-num">#{originNumber}</span>
+
+    <div class="row-content">
+      <h3 class="row-title">{entry.data.title}</h3>
+      {entry.data.description && <p class="row-desc">{entry.data.description}</p>}
+      {entry.data.tags.length > 0 && (
+        <div class="row-tags">
+          {entry.data.tags.map((tag) => (
+            <span class="row-tag-mini">#{tag}</span>
+          ))}
+          <span class="row-tag-mini">· 约 {readingMinutes} 分钟</span>
+        </div>
+      )}
+    </div>
+
+    <time class="row-date" datetime={entry.data.pubDate.toISOString()}>
+      {formatShortDate(entry.data.pubDate)}
+    </time>
+  </a>
+</li>

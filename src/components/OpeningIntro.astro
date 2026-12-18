@@ -1,0 +1,126 @@
+---
+import site from '../data/site.json';
+---
+
+<div class="opening-curtain" id="opening-curtain" aria-hidden="true">
+  <div class="curtain-stage">
+    <div class="curtain-emblem">
+      <svg class="curtain-arc-svg" viewBox="0 0 140 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          class="curtain-sun-arc"
+          d="M42 46 A28 28 0 0 1 98 46"
+          stroke="var(--dawn)"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+        <line
+          class="curtain-ray"
+          x1="70"
+          y1="4"
+          x2="70"
+          y2="13"
+          stroke="var(--dawn)"
+          stroke-width="1.4"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+
+    <div class="curtain-title">{site.introTitle}</div>
+
+    <div class="curtain-horizon-wrap">
+      <span class="curtain-origin-dot"></span>
+      <span class="curtain-horizon-line"></span>
+    </div>
+
+    <div class="curtain-sub">{site.introSub}</div>
+    <div class="curtain-hint">轻触任意处跳过</div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    const curtain = document.getElementById('opening-curtain');
+    if (!curtain) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const forceReplay = new URLSearchParams(window.location.search).get('intro') === '1';
+
+    // Play on direct visit AND every browser refresh (F5 / reload);
+    // only skip when returning from another internal page on this same site.
+    let navType = 'navigate';
+    try {
+      const entries = performance.getEntriesByType('navigation');
+      if (entries && entries.length > 0 && entries[0].type) {
+        navType = entries[0].type;
+      }
+    } catch {}
+
+    const cameFromInternal =
+      Boolean(document.referrer) &&
+      document.referrer.startsWith(window.location.origin + '/') &&
+      navType !== 'reload';
+
+    let hideTimer = null;
+    let removeTimer = null;
+
+    function finishIntro(instant) {
+      if (hideTimer) clearTimeout(hideTimer);
+      if (removeTimer) clearTimeout(removeTimer);
+
+      if (instant) {
+        document.documentElement.classList.remove('intro-locking');
+        curtain.classList.remove('is-playing', 'is-leaving');
+        curtain.setAttribute('hidden', '');
+        document.documentElement.classList.add('page-revealed');
+        return;
+      }
+
+      // Start dissolving curtain first; unlock scroll only AFTER dissolve finishes
+      // so the page never jolts or shifts horizontally mid-transition.
+      curtain.classList.add('is-leaving');
+      requestAnimationFrame(() => {
+        document.documentElement.classList.add('page-revealed');
+      });
+
+      removeTimer = setTimeout(() => {
+        document.documentElement.classList.remove('intro-locking');
+        curtain.classList.remove('is-playing', 'is-leaving');
+        curtain.setAttribute('hidden', '');
+      }, 950);
+    }
+
+    function playIntro() {
+      if (prefersReduced) {
+        finishIntro(true);
+        return;
+      }
+      if (hideTimer) clearTimeout(hideTimer);
+      if (removeTimer) clearTimeout(removeTimer);
+
+      document.documentElement.classList.remove('page-revealed');
+      document.documentElement.classList.add('intro-locking');
+      curtain.removeAttribute('hidden');
+      curtain.classList.remove('is-leaving', 'is-playing');
+      void curtain.offsetWidth;
+      curtain.classList.add('is-playing');
+
+      hideTimer = setTimeout(() => finishIntro(false), 2750);
+    }
+
+    curtain.addEventListener('click', () => finishIntro(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && curtain.classList.contains('is-playing')) {
+        finishIntro(false);
+      }
+    });
+
+    window.addEventListener('replay-opening-intro', playIntro);
+
+    if (forceReplay || !cameFromInternal) {
+      playIntro();
+    } else {
+      finishIntro(true);
+    }
+  })();
+</script>

@@ -1,0 +1,127 @@
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: posts
+    label: 文章
+    type: collection
+    path: src/content/blog
+    filename: "{year}-{month}-{day}-{primary}.md"
+    view:
+      fields: [title, pubDate, pinned, draft]
+      primary: title
+      sort: [pubDate, title]
+      default:
+        sort: pubDate
+        order: desc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: description
+        label: 一句话摘要
+        type: string
+        description: 显示在首页目录与分享卡片中，留空也可以
+      - name: pubDate
+        label: 发布日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: updatedDate
+        label: 更新日期（可选）
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: cover
+        label: 封面图（可选）
+        type: image
+        description: 手机相册直接上传，构建时会自动压缩；留空则以纯文字精排显示
+      - name: coverAlt
+        label: 封面图说明（可选）
+        type: string
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+        description: 例如：随笔、折腾、摄影、复盘
+      - name: pinned
+        label: 置顶在首页序篇位置
+        type: boolean
+        default: false
+      - name: draft
+        label: 存为草稿（不公开显示）
+        type: boolean
+        default: false
+      - name: body
+        label: 正文
+        type: rich-text
+
+  - name: about
+    label: 关于页面
+    type: file
+    path: src/content/pages/about.md
+    fields:
+      - name: title
+        label: 页面标题
+        type: string
+        required: true
+      - name: subtitle
+        label: 副标题
+        type: string
+      - name: updatedDate
+        label: 更新日期
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: body
+        label: 正文内容
+        type: rich-text
+
+  - name: site
+    label: 站点设置
+    type: file
+    path: src/data/site.json
+    format: json
+    fields:
+      - name: title
+        label: 浏览器标签标题
+        type: string
+        required: true
+      - name: introTitle
+        label: 开场动画主标题
+        type: string
+        required: true
+      - name: introSub
+        label: 开场动画副标
+        type: string
+      - name: enSubtitle
+        label: 首页眉标
+        type: string
+      - name: homeHeading
+        label: 首页标题
+        type: string
+      - name: tagline
+        label: 首页简介语
+        type: string
+      - name: description
+        label: 站点简介（SEO）
+        type: string
+      - name: author
+        label: 作者署名
+        type: string
+      - name: sinceYear
+        label: 起始年份
+        type: number
+      - name: domain
+        label: 域名
+        type: string
+      - name: footerNote
+        label: 页脚短句
+        type: string
+      - name: imageHostBase
+        label: 外部图床域名前缀（可选，未来接入 R2 时填写）
+        type: string
+        description: 留空则直接从 1221001.xyz 加载图片；未来若将图片迁至 R2 可填如 https://img.example.xyz

@@ -1,0 +1,126 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, getPublishedPosts, type EnrichedPost } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.slug },
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : null,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  post: EnrichedPost;
+  newerPost: EnrichedPost | null;
+  olderPost: EnrichedPost | null;
+}
+
+const { post, newerPost, olderPost } = Astro.props;
+const { entry, originNumber, readingMinutes, wordCount, coverUrl } = post;
+const { Content, headings } = await render(entry);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout
+  title={entry.data.title}
+  description={entry.data.description || entry.data.title}
+  ogImage={coverUrl || undefined}
+  showReadingProgress={true}
+>
+  <article class="container">
+    <header class="article-header">
+      <div class="article-meta-top">
+        <span class="origin-badge">NO.{originNumber}</span>
+        <span>·</span>
+        <time datetime={entry.data.pubDate.toISOString()}>
+          {formatDate(entry.data.pubDate)}
+        </time>
+        {entry.data.updatedDate && (
+          <>
+            <span>·</span>
+            <span>更新于 {formatDate(entry.data.updatedDate)}</span>
+          </>
+        )}
+        <span>·</span>
+        <span>{wordCount} 字 / 约 {readingMinutes} 分钟</span>
+      </div>
+
+      <h1 class="article-title">{entry.data.title}</h1>
+      {entry.data.description && <p class="article-subtitle">{entry.data.description}</p>}
+
+      {entry.data.tags.length > 0 && (
+        <div class="article-tags">
+          {entry.data.tags.map((tag) => (
+            <a href={`/archive/?tag=${encodeURIComponent(tag)}`} class="tag-pill">
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <hr class="dawn-horizon" style="margin-bottom: 30px;" />
+
+    {coverUrl && (
+      <figure class="article-cover-figure">
+        <img
+          class="article-cover-img"
+          src={coverUrl}
+          alt={entry.data.coverAlt || entry.data.title}
+          loading="eager"
+        />
+        {entry.data.coverAlt && (
+          <figcaption class="article-cover-caption">{entry.data.coverAlt}</figcaption>
+        )}
+      </figure>
+    )}
+
+    {tocHeadings.length >= 2 && (
+      <details class="toc-box">
+        <summary>
+          <span>目录 · CONTENTS ({tocHeadings.length})</span>
+          <span>展开 / 收起</span>
+        </summary>
+        <ul class="toc-list">
+          {tocHeadings.map((h) => (
+            <li class:list={['toc-item', `depth-${h.depth}`]}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {(olderPost || newerPost) && (
+      <nav class="article-nav" aria-label="上下篇导航">
+        {olderPost ? (
+          <a href={`/posts/${olderPost.slug}/`} class="article-nav-card prev">
+            <span class="article-nav-label">← 上一篇 · NO.{olderPost.originNumber}</span>
+            <span class="article-nav-title">{olderPost.entry.data.title}</span>
+          </a>
+        ) : (
+          <div />
+        )}
+
+        {newerPost ? (
+          <a href={`/posts/${newerPost.slug}/`} class="article-nav-card next">
+            <span class="article-nav-label">下一篇 · NO.{newerPost.originNumber} →</span>
+            <span class="article-nav-title">{newerPost.entry.data.title}</span>
+          </a>
+        ) : (
+          <div />
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>

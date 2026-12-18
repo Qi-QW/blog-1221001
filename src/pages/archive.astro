@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostItem from '../components/PostItem.astro';
+import { getAllTags, getPublishedPosts, groupPostsByYear } from '../utils/posts';
+
+const allPosts = await getPublishedPosts();
+const yearGroups = groupPostsByYear(allPosts);
+const tags = getAllTags(allPosts);
+---
+
+<BaseLayout title="归档" description="按时间与标签浏览所有记录。">
+  <div class="container">
+    <header class="page-header">
+      <div class="eyebrow">
+        <span class="dawn-dot" aria-hidden="true"></span>
+        <span>ARCHIVE · CHRONICLE</span>
+      </div>
+      <h1 class="page-title">全部归档</h1>
+      <p class="page-desc">
+        共收录 <span class="mono-meta" id="visible-count">{allPosts.length}</span> 篇记录，按起笔顺序编号。
+      </p>
+    </header>
+
+    <hr class="dawn-horizon" />
+
+    {tags.length > 0 && (
+      <div class="filter-bar" role="toolbar" aria-label="按标签筛选">
+        <button type="button" class="tag-pill filter-btn active" data-filter="all">
+          全部 ({allPosts.length})
+        </button>
+        {tags.map((tag) => (
+          <button type="button" class="tag-pill filter-btn" data-filter={tag.name}>
+            #{tag.name} ({tag.count})
+          </button>
+        ))}
+      </div>
+    )}
+
+    <div id="archive-list">
+      {yearGroups.map((group) => (
+        <section class="year-group" data-year-group>
+          <h2 class="year-heading">{group.year}</h2>
+          <ul class="post-ledger">
+            {group.posts.map((post) => (
+              <PostItem post={post} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      const buttons = Array.from(document.querySelectorAll('.filter-btn'));
+      const rows = Array.from(document.querySelectorAll('.post-row'));
+      const groups = Array.from(document.querySelectorAll('[data-year-group]'));
+      const countEl = document.getElementById('visible-count');
+
+      function applyFilter(tag) {
+        let visible = 0;
+        buttons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.filter === tag);
+        });
+
+        rows.forEach((row) => {
+          const postTags = (row.dataset.tags || '').split(',').filter(Boolean);
+          const match = tag === 'all' || postTags.includes(tag);
+          row.style.display = match ? '' : 'none';
+          if (match) visible += 1;
+        });
+
+        groups.forEach((group) => {
+          const hasVisible = Array.from(group.querySelectorAll('.post-row')).some(
+            (r) => r.style.display !== 'none'
+          );
+          group.style.display = hasVisible ? '' : 'none';
+        });
+
+        if (countEl) countEl.textContent = String(visible);
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selected = btn.dataset.filter || 'all';
+          const url = new URL(window.location.href);
+          if (selected === 'all') {
+            url.searchParams.delete('tag');
+          } else {
+            url.searchParams.set('tag', selected);
+          }
+          window.history.replaceState({}, '', url);
+          applyFilter(selected);
+        });
+      });
+
+      const initialTag = new URLSearchParams(window.location.search).get('tag');
+      if (initialTag && buttons.some((b) => b.dataset.filter === initialTag)) {
+        applyFilter(initialTag);
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,31 @@
+<div class="lightbox-backdrop" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+  <img class="lightbox-img" id="lightbox-img" alt="" />
+</div>
+
+<script is:inline>
+  (function () {
+    const backdrop = document.getElementById('lightbox');
+    const preview = document.getElementById('lightbox-img');
+    if (!backdrop || !preview) return;
+
+    const close = () => {
+      backdrop.classList.remove('open');
+      document.body.style.overflow = '';
+    };
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      if (!target.closest('.prose, .article-cover-figure')) return;
+      preview.src = target.currentSrc || target.src;
+      preview.alt = target.alt || '';
+      backdrop.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+
+    backdrop.addEventListener('click', close);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && backdrop.classList.contains('open')) close();
+    });
+  })();
+</script>

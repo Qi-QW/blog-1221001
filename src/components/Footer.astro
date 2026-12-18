@@ -1,0 +1,39 @@
+---
+import site from '../data/site.json';
+
+const currentYear = new Date().getFullYear();
+const yearSpan = currentYear > site.sinceYear ? `${site.sinceYear}–${currentYear}` : `${site.sinceYear}`;
+const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <span class="mono-meta">© {yearSpan} {site.domain}</span>
+      <span> · {site.footerNote}</span>
+    </div>
+    <div class="footer-links">
+      {isHome && (
+        <button type="button" class="footer-replay-btn" id="replay-intro-btn">
+          重映开场
+        </button>
+      )}
+      <a href="/archive/">归档</a>
+      <a href="/about/">关于</a>
+      <a href="/rss.xml">RSS</a>
+    </div>
+  </div>
+</footer>
+
+{isHome && (
+  <script is:inline>
+    (function () {
+      const btn = document.getElementById('replay-intro-btn');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        window.dispatchEvent(new CustomEvent('replay-opening-intro'));
+      });
+    })();
+  </script>
+)}

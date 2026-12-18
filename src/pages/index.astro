@@ -1,0 +1,133 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import OpeningIntro from '../components/OpeningIntro.astro';
+import PostItem from '../components/PostItem.astro';
+import site from '../data/site.json';
+import {
+  formatDate,
+  getAllTags,
+  getPublishedPosts,
+  groupPostsByYear,
+} from '../utils/posts';
+
+const allPosts = await getPublishedPosts();
+const pinnedOrLatest = allPosts.find((p) => p.entry.data.pinned) ?? allPosts[0];
+const restPosts = pinnedOrLatest
+  ? allPosts.filter((p) => p.slug !== pinnedOrLatest.slug)
+  : [];
+const yearGroups = groupPostsByYear(restPosts.length > 0 ? restPosts : allPosts);
+const topTags = getAllTags(allPosts).slice(0, 5);
+---
+
+<BaseLayout>
+  <OpeningIntro />
+
+  <div class="container">
+    <!-- Ultra-Clean Minimal Homepage Header (Intro phrase lives only in OpeningIntro) -->
+    <section class="prologue-hero reveal-item reveal-delay-1">
+      <div class="eyebrow">
+        <span class="dawn-dot" aria-hidden="true"></span>
+        <span>{site.enSubtitle}</span>
+      </div>
+
+      <h1 class="prologue-title">{site.homeHeading}</h1>
+      <p class="prologue-tagline">{site.tagline}</p>
+
+      <div class="prologue-meta-row">
+        <div class="stats-ledger">
+          <span>始于 {site.sinceYear}</span>
+          <span class="stats-sep">/</span>
+          <span>已落笔 {String(allPosts.length).padStart(2, '0')} 章</span>
+          <span class="stats-sep">/</span>
+          <a href="/todo/" class="home-todo-link">今日日程 →</a>
+        </div>
+
+        {topTags.length > 0 && (
+          <div class="quick-tags">
+            {topTags.map((tag) => (
+              <a href={`/archive/?tag=${encodeURIComponent(tag.name)}`} class="tag-pill">
+                <span>#{tag.name}</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+
+    <hr class="dawn-horizon reveal-item reveal-delay-1" />
+
+    <!-- Borderless Opening Chapter -->
+    {pinnedOrLatest && (
+      <section class="section-block reveal-item reveal-delay-2" aria-labelledby="featured-heading">
+        <div class="section-head">
+          <span class="section-label" id="featured-heading">
+            {pinnedOrLatest.entry.data.pinned ? 'CHAPTER 01 · 卷首序篇' : 'LATEST · 最新一篇'}
+          </span>
+          <a href="/archive/" class="section-more">全部归档 →</a>
+        </div>
+
+        <a href={`/posts/${pinnedOrLatest.slug}/`} class="opening-chapter">
+          {pinnedOrLatest.coverUrl && (
+            <div class="chapter-cover-wrap">
+              <img
+                class="chapter-cover"
+                src={pinnedOrLatest.coverUrl}
+                alt={pinnedOrLatest.entry.data.coverAlt || pinnedOrLatest.entry.data.title}
+                loading="eager"
+              />
+            </div>
+          )}
+
+          <div class="chapter-body">
+            <span class="chapter-watermark" aria-hidden="true">{pinnedOrLatest.originNumber}</span>
+
+            <div class="featured-meta">
+              <span class="origin-badge">NO.{pinnedOrLatest.originNumber}</span>
+              <span>·</span>
+              <time datetime={pinnedOrLatest.entry.data.pubDate.toISOString()}>
+                {formatDate(pinnedOrLatest.entry.data.pubDate)}
+              </time>
+              <span>·</span>
+              <span>约 {pinnedOrLatest.readingMinutes} 分钟</span>
+            </div>
+
+            <h2 class="featured-title">{pinnedOrLatest.entry.data.title}</h2>
+            {pinnedOrLatest.entry.data.description && (
+              <p class="featured-desc">{pinnedOrLatest.entry.data.description}</p>
+            )}
+
+            <div class="featured-foot">
+              <div class="quick-tags">
+                {pinnedOrLatest.entry.data.tags.map((tag) => (
+                  <span class="tag-pill">#{tag}</span>
+                ))}
+              </div>
+              <span class="read-cta">翻开这一章 →</span>
+            </div>
+          </div>
+        </a>
+      </section>
+    )}
+
+    <!-- Clean Chronological Ledger -->
+    {allPosts.length > 0 && (
+      <section class="section-block reveal-item reveal-delay-3" aria-labelledby="ledger-heading">
+        <div class="section-head">
+          <span class="section-label" id="ledger-heading">CHRONICLE · 目录时间轴</span>
+          <a href="/archive/" class="section-more">按标签筛选</a>
+        </div>
+
+        {yearGroups.map((group) => (
+          <div class="year-group">
+            <h2 class="year-heading">{group.year}</h2>
+            <ul class="post-ledger">
+              {group.posts.map((post) => (
+                <PostItem post={post} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+    )}
+  </div>
+</BaseLayout>
